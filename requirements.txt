@@ -1,0 +1,7 @@
+tavily-python
+groq
+pymongo
+python-dotenv
+fastapi
+uvicorn[standard]
+python-jose[cryptography]
