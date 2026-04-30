@@ -7,12 +7,13 @@ Input → Data Fetch → LLM Analysis → Scoring → Database Storage → Outpu
 from data_fetch import fetch_company_data
 from analysis import analyze_company
 from scoring import calculate_score
-from database import save_lead
+from database import save_lead, delete_leads_by_company
 
 
 def analyze_lead(company_name: str, save_to_db: bool = True, username: str = None) -> dict:
     """
     Run the full lead intelligence pipeline for a company.
+    Always performs a fresh analysis — deletes any previous results for consistency.
     
     Args:
         company_name: Name of the company to analyze.
@@ -22,6 +23,9 @@ def analyze_lead(company_name: str, save_to_db: bool = True, username: str = Non
     Returns:
         dict with all analysis results.
     """
+    # Standardize company name to avoid case sensitivity issues
+    company_name = company_name.strip().title()
+
     # Step 1: Fetch real-time data
     raw_data = fetch_company_data(company_name)
 
@@ -42,9 +46,12 @@ def analyze_lead(company_name: str, save_to_db: bool = True, username: str = Non
         "raw_data_text": raw_data.get("text", "")
     }
 
-    # Step 5: Store in database
+    # Step 5: Delete old entries & store fresh result in database
     if save_to_db:
         try:
+            # Remove any previous analyses for this company by this user
+            delete_leads_by_company(company_name, username)
+            
             doc_id = save_lead(
                 company=company_name,
                 analysis=analysis,
@@ -63,3 +70,4 @@ if __name__ == "__main__":
     import json
     result = analyze_lead("OpenAI", save_to_db=False)
     print(json.dumps(result, indent=2))
+

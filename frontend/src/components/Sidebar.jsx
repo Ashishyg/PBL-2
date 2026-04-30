@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { leadAPI, authAPI } from '../api/client';
 import { Target, Search, BarChart2, LogOut, Zap, LayoutDashboard, Settings, User } from 'lucide-react';
 
-export default function Sidebar({ onAnalyze, isLoading, setActiveTab, activeTab }) {
+export default function Sidebar({ onAnalyze, isLoading, setActiveTab, activeTab, refreshTrigger }) {
   const { user, logout, isPremium, refreshProfile } = useAuth();
   const [companyName, setCompanyName] = useState('');
   const [saveToDb, setSaveToDb] = useState(true);
@@ -16,6 +16,10 @@ export default function Sidebar({ onAnalyze, isLoading, setActiveTab, activeTab 
   useEffect(() => {
     loadStats();
   }, [user]);
+
+  useEffect(() => {
+    if (refreshTrigger > 0) loadStats();
+  }, [refreshTrigger]);
 
   async function loadStats() {
     try {

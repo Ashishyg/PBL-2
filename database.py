@@ -184,6 +184,16 @@ def get_lead_by_company(company: str) -> dict:
     return lead
 
 
+def delete_leads_by_company(company: str, username: str = None) -> int:
+    """Delete all previous lead analyses for a specific company (case-insensitive)."""
+    collection = _get_collection()
+    query = {"company": {"$regex": f"^{company}$", "$options": "i"}}
+    if username:
+        query["analyzed_by"] = username
+    result = collection.delete_many(query)
+    return result.deleted_count
+
+
 def get_lead_count(username: str = None) -> int:
     """Get total number of leads in the database."""
     collection = _get_collection()

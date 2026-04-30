@@ -18,20 +18,24 @@ Analyze the provided company data OBJECTIVELY based ONLY on the evidence present
 
 You MUST respond ONLY with a valid JSON object in this exact format:
 {
+    "industry": "e.g., Enterprise Software, FinTech, Healthcare",
+    "estimated_employees": "e.g., 10-50, 100-500, 1000+",
+    "headquarters": "e.g., San Francisco, CA or London, UK",
     "hiring_trend": "High" or "Medium" or "Low",
     "hiring_details": "1 sentence explanation with facts",
     "hiring_confidence": 1-10,
     "growth_signal": "High" or "Medium" or "Low",
     "growth_details": "1 sentence explanation with facts",
     "growth_confidence": 1-10,
-    "funding_status": "Yes" or "No",
+    "funding_status": "Funded" or "Bootstrapped" or "Unknown",
     "funding_recency": "Recent" or "Past" or "None",
     "funding_details": "1 sentence explanation with facts (e.g. raised $10M Series A)",
     "market_position": "Leader" or "Challenger" or "Emerging" or "Niche",
     "position_details": "1 sentence explanation of their market stance",
     "key_insight": "1-2 line factual insight about the company's current state",
     "business_opportunity": "1 specific, realistic line about what you could sell to this company",
-    "suggested_outreach": "1 actionable, specific outreach strategy"
+    "suggested_outreach": "1 actionable, specific outreach strategy",
+    "competitors": ["Competitor A", "Competitor B", "Competitor C"]
 }
 
 STRICT EVALUATION RULES:
@@ -39,12 +43,15 @@ STRICT EVALUATION RULES:
 - hiring_confidence: How confident you are in your hiring assessment (1=guessing, 10=strong evidence)
 - growth_signal "High": ONLY if there is concrete evidence of rapid revenue/user growth (>30% YoY). Most companies are "Medium".
 - growth_confidence: How confident you are in your growth assessment (1=guessing, 10=strong evidence)
-- funding_status "Yes": ONLY if funding was raised in the last 12 months with a specific amount mentioned.
+- funding_status "Funded": ONLY if there is clear evidence of venture capital, private equity, or grant funding with specific amounts.
+- funding_status "Bootstrapped": If the company is self-funded or revenue-funded with no external investment.
+- funding_status "Unknown": If no funding information is available.
 - funding_recency: "Recent" = last 6 months, "Past" = 6-18 months, "None" = no funding info
 - market_position: Assess honestly based on evidence, not brand recognition alone.
 - Do NOT inflate assessments. If data is limited, default to "Medium" or "Low".
 - Keep *_details fields to exactly 1 concise, factual sentence based ONLY on the evidence.
 - Be specific in insights — mention actual numbers, products, or events when available.
+- "competitors" MUST be a JSON array of up to 3 competitor names.
 
 Return ONLY the JSON object, nothing else."""
 
@@ -129,13 +136,13 @@ def _parse_llm_response(response_text: str) -> dict:
 def _validate_analysis(data: dict) -> dict:
     """Validate and normalize the analysis dictionary."""
     valid_trends = ["High", "Medium", "Low"]
-    valid_funding = ["Yes", "No"]
+    valid_funding = ["Funded", "Bootstrapped", "Unknown"]
     valid_recency = ["Recent", "Past", "None"]
     valid_position = ["Leader", "Challenger", "Emerging", "Niche"]
 
     hiring = data.get("hiring_trend", "Medium").strip().title()
     growth = data.get("growth_signal", "Medium").strip().title()
-    funding = data.get("funding_status", "No").strip().title()
+    funding = data.get("funding_status", "Unknown").strip().title()
     recency = data.get("funding_recency", "None").strip().title()
     position = data.get("market_position", "Challenger").strip().title()
 
@@ -150,14 +157,18 @@ def _validate_analysis(data: dict) -> dict:
         "growth_signal": growth if growth in valid_trends else "Medium",
         "growth_details": data.get("growth_details", "Insufficient data to determine specific growth metrics."),
         "growth_confidence": growth_conf,
-        "funding_status": funding if funding in valid_funding else "No",
+        "funding_status": funding if funding in valid_funding else "Unknown",
         "funding_recency": recency if recency in valid_recency else "None",
         "funding_details": data.get("funding_details", "No specific recent funding rounds logged."),
         "market_position": position if position in valid_position else "Challenger",
         "position_details": data.get("position_details", "Operating steadily within their established market tier."),
+        "industry": data.get("industry", "Unknown Industry"),
+        "estimated_employees": data.get("estimated_employees", "Unknown Size"),
+        "headquarters": data.get("headquarters", "Unknown Location"),
         "key_insight": data.get("key_insight", "No specific insight available."),
         "business_opportunity": data.get("business_opportunity", "General business engagement."),
-        "suggested_outreach": data.get("suggested_outreach", "Standard professional outreach recommended.")
+        "suggested_outreach": data.get("suggested_outreach", "Standard professional outreach recommended."),
+        "competitors": data.get("competitors", [])
     }
 
 
@@ -170,14 +181,18 @@ def _default_analysis() -> dict:
         "growth_signal": "Medium",
         "growth_details": "Insufficient data to determine specific growth.",
         "growth_confidence": 3,
-        "funding_status": "No",
+        "funding_status": "Unknown",
         "funding_recency": "None",
         "funding_details": "No specific funding rounds logged.",
         "market_position": "Challenger",
         "position_details": "Operating steadily within current tier.",
+        "industry": "Unknown Industry",
+        "estimated_employees": "Unknown Size",
+        "headquarters": "Unknown Location",
         "key_insight": "Unable to extract detailed insights. Manual review recommended.",
         "business_opportunity": "General business engagement opportunity.",
-        "suggested_outreach": "Standard professional outreach recommended."
+        "suggested_outreach": "Standard professional outreach recommended.",
+        "competitors": []
     }
 
 

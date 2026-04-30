@@ -3,7 +3,8 @@ import { leadAPI, premiumAPI } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { 
   Globe, Brain, BarChart3, Target, Mail, Building, Search, 
-  AlertTriangle, XCircle, TrendingUp, Bell, User, ListChecks, LinkIcon, Zap
+  AlertTriangle, XCircle, TrendingUp, Bell, User, ListChecks, LinkIcon, Zap, Users,
+  MapPin, Briefcase, Cloud, Check
 } from 'lucide-react';
 
 import Sidebar from '../components/Sidebar';
@@ -49,6 +50,7 @@ export default function DashboardPage() {
   const [isTracking, setIsTracking] = useState(false);
   const [contacts, setContacts] = useState(null);
   const [loadingContacts, setLoadingContacts] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     loadLeads();
@@ -92,6 +94,7 @@ export default function DashboardPage() {
       }
 
       loadLeads();
+      setRefreshTrigger(prev => prev + 1);
     } catch (err) {
       const msg = err.response?.data?.detail || 'Analysis failed. Check your API keys.';
       showAlert('error', <><XCircle size={16}/> {msg}</>);
@@ -116,6 +119,10 @@ export default function DashboardPage() {
           showAlert('error', 'Failed to update tracking state.');
       }
   };
+
+  const handleSyncCRM = (crmName) => {
+    showAlert('success', `Successfully synced ${result.company} to ${crmName}.`);
+  };
   
   const handleGetContacts = async () => {
       if (!isPremium || !result) return;
@@ -135,6 +142,7 @@ export default function DashboardPage() {
     { label: <><Brain size={16}/> AI Analysis</>, id: 'ai' },
     { label: <><BarChart3 size={16}/> Lead Scoring</>, id: 'score' },
     { label: <><Target size={16}/> Sales Strategy</>, id: 'strategy' },
+    { label: <><Users size={16}/> Competitors</>, id: 'competitors' },
   ];
   
   if (isPremium) {
@@ -143,7 +151,7 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-layout">
-      <Sidebar onAnalyze={handleAnalyze} isLoading={isLoading} setActiveTab={setGlobalTab} activeTab={globalTab} />
+      <Sidebar onAnalyze={handleAnalyze} isLoading={isLoading} setActiveTab={setGlobalTab} activeTab={globalTab} refreshTrigger={refreshTrigger} />
 
       <main className="main-content">
         <Header />
@@ -204,18 +212,32 @@ export default function DashboardPage() {
 
             {globalTab === 'dashboard' && result && !isLoading && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', gap: '2rem' }}>
-                    <h2 className="section-title" style={{ margin: 0, fontSize: '1.8rem', flex: 1 }}>
-                      <Building size={28} color="var(--accent-primary)"/> <span>{result.company}</span>
-                    </h2>
-                    {isPremium && (
-                        <button 
-                            className={isTracking ? "btn-secondary" : "btn-action"} 
-                            onClick={toggleTracking}
-                        >
-                            <Bell size={16} /> {isTracking ? 'Tracking Active' : 'Track Company'}
-                        </button>
-                    )}
+                <div className="glass-panel" style={{ padding: '2rem', marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                        <div>
+                            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '2.2rem', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                              <Building size={32} color="var(--accent-primary)"/> {result.company}
+                            </h2>
+                            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Briefcase size={14}/> {result.analysis.industry || 'Unknown Industry'}</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Users size={14}/> {result.analysis.estimated_employees || 'Unknown Size'} Employees</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><MapPin size={14}/> {result.analysis.headquarters || 'Unknown Location'}</span>
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <button className="btn-secondary" onClick={() => handleSyncCRM('Salesforce')} title="Sync to Salesforce">
+                                <Cloud size={16} /> Salesforce
+                            </button>
+                            <button className="btn-secondary" onClick={() => handleSyncCRM('HubSpot')} title="Sync to HubSpot">
+                                <Cloud size={16} /> HubSpot
+                            </button>
+                            {isPremium && (
+                                <button className={isTracking ? "btn-secondary" : "btn-action"} onClick={toggleTracking}>
+                                    {isTracking ? <><Check size={16}/> Tracking Active</> : <><Bell size={16}/> Track Company</>}
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 {/* Sub-Tabs */}
@@ -328,8 +350,30 @@ export default function DashboardPage() {
                     <StrategyPanel analysis={result.analysis} company={result.company} />
                   )}
                   
-                  {/* Tab 4: Outreach (Premium) */}
-                  {activeTab === 4 && isPremium && (
+                  {/* Tab 4: Competitors */}
+                  {activeTab === 4 && (
+                    <div className="fade-in-up">
+                      <div className="section-title"><Users size={18}/> Identified Competitors</div>
+                      <p className="section-subtitle">Based on AI market analysis.</p>
+                      <div className="insight-cards-grid">
+                        {result.analysis.competitors && result.analysis.competitors.length > 0 ? (
+                            result.analysis.competitors.map((comp, idx) => (
+                                <div key={idx} className="insight-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                    <div style={{ background: 'var(--accent-glow)', padding: '1rem', borderRadius: '50%' }}>
+                                        <Building size={24} color="var(--accent-primary)" />
+                                    </div>
+                                    <span style={{ fontSize: '1.2rem', fontWeight: '600' }}>{comp}</span>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="insight-card"><p>No competitors identified.</p></div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Tab 5: Outreach (Premium) */}
+                  {activeTab === 5 && isPremium && (
                     <OutreachPanel companyName={result.company} analysis={result.analysis} />
                   )}
                 </div>

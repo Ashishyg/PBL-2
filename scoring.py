@@ -61,16 +61,18 @@ def calculate_score(analysis: dict) -> dict:
 
     # --- Funding Score (max 20) ---
     # Weighted by recency: Recent=20, Past=12, None=0
-    funding = analysis.get("funding_status", "No").strip().title()
+    funding = analysis.get("funding_status", "Unknown").strip().title()
     recency = analysis.get("funding_recency", "None").strip().title()
 
-    if funding == "Yes":
+    if funding == "Funded":
         if recency == "Recent":
             funding_score = 20
         elif recency == "Past":
             funding_score = 12
         else:
             funding_score = 15
+    elif funding == "Bootstrapped":
+        funding_score = 5  # Self-funded companies are still viable leads
     else:
         funding_score = 0
 
@@ -139,7 +141,7 @@ if __name__ == "__main__":
             "data": {
                 "hiring_trend": "High", "hiring_confidence": 8,
                 "growth_signal": "High", "growth_confidence": 9,
-                "funding_status": "Yes", "funding_recency": "Recent",
+                "funding_status": "Funded", "funding_recency": "Recent",
                 "market_position": "Leader"
             }
         },
@@ -148,7 +150,7 @@ if __name__ == "__main__":
             "data": {
                 "hiring_trend": "Medium", "hiring_confidence": 5,
                 "growth_signal": "Medium", "growth_confidence": 6,
-                "funding_status": "No", "funding_recency": "None",
+                "funding_status": "Bootstrapped", "funding_recency": "None",
                 "market_position": "Challenger"
             }
         },
@@ -157,7 +159,7 @@ if __name__ == "__main__":
             "data": {
                 "hiring_trend": "Low", "hiring_confidence": 3,
                 "growth_signal": "Low", "growth_confidence": 4,
-                "funding_status": "No", "funding_recency": "None",
+                "funding_status": "Unknown", "funding_recency": "None",
                 "market_position": "Niche"
             }
         },

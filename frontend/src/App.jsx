@@ -52,7 +52,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="animated-bg" />
+        <div className="mesh-bg" />
         <AppRoutes />
       </Router>
     </AuthProvider>

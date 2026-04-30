@@ -1,7 +1,17 @@
-tavily-python
-groq
-pymongo
-python-dotenv
+# Core
 fastapi
 uvicorn[standard]
+python-dotenv
+
+# AI / LLM
+groq
+tavily-python
+
+# Database
+pymongo
+
+# Authentication
 python-jose[cryptography]
+
+# Utilities
+pydantic
